@@ -71,5 +71,6 @@ public class WfcGridTests
         
         StepResult result = a.Step();
         Assert.AreEqual(StepResult.Finished, result);
+        Assert.AreEqual(1, a.Grid[0,0].PossibleTiles.Count);
     }
 }
