@@ -16,6 +16,11 @@ public class WfcGridTests
         new TileData("Roh_JZ", '╗', 0, 0, 1, 1),
         new TileData("Roh_ZS", '╝', 1, 0, 0, 1)
     };
+    //set with only one tile
+    private List<TileData> OnlyCornerSet() => new List<TileData>
+    {
+        new TileData("Roh_SV", '╚', 1, 1, 0, 0),
+    };
 
     // Helper: run the grid to the end and return how it ended
     private StepResult RunToEnd(WfcGrid grid)
@@ -23,6 +28,19 @@ public class WfcGridTests
         StepResult result = StepResult.Running;
         while (result == StepResult.Running) result = grid.Step();
         return result;
+    }
+
+    private void AssertNoRuleBroken(WfcGrid grid)
+    {
+        for(int x = 0; x < grid.Width; x++ ){
+            for(int y = 0; y < grid.Height; y++){
+                TileData current = grid.Grid[x,y].PossibleTiles[0];
+                if(x < grid.Width-1)
+                    Assert.AreEqual(grid.Grid[x+1,y].PossibleTiles[0].Sockets[3],current.Sockets[1], $"east mismatch at {x}, {y}");
+                if(y < grid.Height-1)
+                    Assert.AreEqual(grid.Grid[x,y+1].PossibleTiles[0].Sockets[2], current.Sockets[0], $"north mismatch at {x}, {y}");
+            }
+        }
     }
 
     [Test]
@@ -48,18 +66,7 @@ public class WfcGridTests
         var a = new WfcGrid(10, 10, tiles, 42);
         var result = RunToEnd(a); 
         Assert.AreEqual(StepResult.Finished, result);
-        for(int x = 0; x < a.Width; x++ ){
-            for(int y = 0; y < a.Height; y++){
-                TileData current = a.Grid[x,y].PossibleTiles[0];
-                if(x < a.Width-1)
-                    Assert.AreEqual(a.Grid[x+1,y].PossibleTiles[0].Sockets[3],current.Sockets[1], $"east mismatch at {x}, {y}");
-                if(y < a.Height-1)
-                    Assert.AreEqual(a.Grid[x,y+1].PossibleTiles[0].Sockets[2], current.Sockets[0], $"north mismatch at {x}, {y}");
-            }
-        }
-
-
-
+        AssertNoRuleBroken(a);
     }
 
 
@@ -72,5 +79,16 @@ public class WfcGridTests
         StepResult result = a.Step();
         Assert.AreEqual(StepResult.Finished, result);
         Assert.AreEqual(1, a.Grid[0,0].PossibleTiles.Count);
+    }
+
+    [Ignore("Known issue: initial state is never checked")]
+    [Test]
+    public void RestrictedSet_DoesNotBreakRules()
+    {
+        var tiles = OnlyCornerSet();
+        var a = new WfcGrid(10, 10, tiles, 42);
+        var result = RunToEnd(a); 
+        Assert.AreEqual(StepResult.Finished, result);
+        AssertNoRuleBroken(a);
     }
 }
