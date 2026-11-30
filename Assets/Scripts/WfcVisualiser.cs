@@ -13,6 +13,8 @@ public class WfcVisualiser : MonoBehaviour
     private WfcGrid wfcGrid;
     private List<TileData> tiles;
 
+    private SpriteRenderer[,] cellViews;
+    public Sprite cellSprite;
 
     // Start is called before the first frame update
     void Start()
@@ -26,6 +28,7 @@ public class WfcVisualiser : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Space))
         {
             StepResult result = wfcGrid.Step();
+            UpdateView();
             switch (result)
             {
                 case StepResult.Running:
@@ -56,6 +59,7 @@ public class WfcVisualiser : MonoBehaviour
                 while (result == StepResult.Running)
                 {
                     result = grid.Step();
+                    UpdateView();
                 } 
 
                 if(result == StepResult.Contradicted)
@@ -70,6 +74,11 @@ public class WfcVisualiser : MonoBehaviour
 
     void InitWfc()
     {
+        foreach (Transform child in transform)
+        {
+            Destroy(child.gameObject);
+        }
+
         //zakladni sada dilku
         switch (tileSet)
         {
@@ -128,6 +137,38 @@ public class WfcVisualiser : MonoBehaviour
         
         wfcGrid = new WfcGrid(width, height, tiles, seed);
         Debug.Log("Mřížka připravena! Mačkej MEZERNÍK pro skládání krok za krokem.");
+        cellViews = new SpriteRenderer[width, height];
+        for(int x = 0; x < width; x++)
+        {
+            for(int y = 0; y < height; y++)
+            {
+                GameObject cellObj = new GameObject($"Cell_{x}_{y}");
+                cellObj.transform.position = new Vector3(x, y, 0);
+                cellObj.transform.localScale = Vector3.one * 0.9f;
+                cellViews[x, y] = cellObj.AddComponent<SpriteRenderer>();
+                cellViews[x, y].sprite = cellSprite;
+                cellObj.transform.parent = this.transform;
+            }
+        }
+        UpdateView();
+    }
+
+    void UpdateView()
+    {
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                Cell cell = wfcGrid.Grid[x, y];
+
+                if (cell.IsContradiction)                       // contradiction?
+                    cellViews[x, y].color = Color.red;
+                else if (cell.IsCollapsed)                  // collapsed?
+                    cellViews[x, y].color = Color.green;   // green
+                else
+                    cellViews[x, y].color = Color.gray;   // grey
+            }
+        }
     }
 
     void OnDrawGizmos()
